@@ -76,25 +76,25 @@ public class LicenseCatalog {
     private Map<String, LicenseInfo> load() {
         try (InputStream is = getClass().getResourceAsStream("/licenses.json")) {
             if (is == null) {
-                System.err.println("WARN: licenses.json 未找到，许可证快照为空");
+                System.err.println("WARN: licenses.json not found, catalog empty");
                 return new HashMap<>();
             }
             return parse(new String(is.readAllBytes(), StandardCharsets.UTF_8));
         } catch (IOException e) {
-            System.err.println("WARN: licenses.json 加载失败: " + e.getMessage());
+            System.err.println("WARN: licenses.json load failed: " + e.getMessage());
             return new HashMap<>();
         }
     }
 
     private Map<String, LicenseInfo> loadExternal(Path path) {
         if (!Files.isRegularFile(path)) {
-            System.err.println("WARN: 外置许可证快照不存在，回退内置快照: " + path);
+            System.err.println("WARN: external catalog not found, fallback to builtin: " + path);
             return load();
         }
         try {
             return parse(Files.readString(path, StandardCharsets.UTF_8));
         } catch (IOException | JSONException e) {
-            System.err.println("WARN: 外置许可证快照读取失败，回退内置快照: " + e.getMessage());
+            System.err.println("WARN: external catalog read failed, fallback to builtin: " + e.getMessage());
             return load();
         }
     }
