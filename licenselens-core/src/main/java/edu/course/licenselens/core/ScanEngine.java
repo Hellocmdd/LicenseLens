@@ -14,6 +14,7 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -70,19 +71,14 @@ public class ScanEngine {
      * @throws SourceException 清单不存在、语法错误或没有解析器支持该格式
      */
     public List<Dependency> resolveDependencies(Path manifest) throws SourceException {
-        // 1. 文件校验
-        if (!Files.exists(manifest)) {
-            throw new SourceException(SourceException.Code.FILE_NOT_FOUND,
-                    "清单文件不存在: " + manifest);
-        }
-
-        // 2. 构建 ManifestRef（含首行嗅探）
+        // 1. 构建 ManifestRef（含首行嗅探）
+        //    文件不存在由下方 FileNotFoundException catch 统一处理，避免 TOCTOU 竞态。
         String fileName = manifest.getFileName().toString();
         String firstLine;
         try (BufferedReader reader = Files.newBufferedReader(manifest, StandardCharsets.UTF_8)) {
             String line = reader.readLine();
             firstLine = line == null ? "" : line;
-        } catch (FileNotFoundException e) {
+        } catch (NoSuchFileException | FileNotFoundException e) {
             throw new SourceException(SourceException.Code.FILE_NOT_FOUND,
                     "Manifest file not found: " + manifest);
         } catch (IOException e) {
