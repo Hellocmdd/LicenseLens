@@ -23,6 +23,6 @@ public class PolicyEngine {
         return policies.stream()
                 .filter(p -> p.id().equals(id))
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("未知策略: " + id));
+                .orElseThrow(() -> new IllegalArgumentException("Unknown policy: " + id));
     }
 }

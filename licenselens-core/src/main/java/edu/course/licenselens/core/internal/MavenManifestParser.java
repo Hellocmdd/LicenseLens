@@ -97,10 +97,7 @@ public class MavenManifestParser implements DependencySource {
         if (!visited.add(normalized)) {
             return List.of();
         }
-        if (!Files.exists(file)) {
-            throw new SourceException(SourceException.Code.FILE_NOT_FOUND,
-                    "pom.xml 不存在: " + file);
-        }
+        // 文件不存在由下方 FileNotFoundException catch 统一处理，避免 TOCTOU 竞态。
 
         Document doc;
         try {
@@ -138,13 +135,13 @@ public class MavenManifestParser implements DependencySource {
         } catch (SAXParseException e) {
             // SAXParseException 自带行号，优先用它；消息里的行号只是兜底
             throw new SourceException(SourceException.Code.PARSE_ERROR,
-                    "XML 格式错误: " + e.getMessage(), e.getLineNumber());
+                    "XML syntax error: " + e.getMessage(), e.getLineNumber());
         } catch (SAXException e) {
             throw new SourceException(SourceException.Code.PARSE_ERROR,
-                    "XML 格式错误: " + e.getMessage(), extractLineFromSaxMessage(e.getMessage()));
+                    "XML syntax error: " + e.getMessage(), extractLineFromSaxMessage(e.getMessage()));
         } catch (javax.xml.parsers.ParserConfigurationException e) {
             throw new SourceException(SourceException.Code.PARSE_ERROR,
-                    "XML 解析器配置错误: " + e.getMessage());
+                    "XML parser config error: " + e.getMessage());
         }
 
         doc.getDocumentElement().normalize();
@@ -191,7 +188,7 @@ public class MavenManifestParser implements DependencySource {
                     continue;
                 }
                 if (moduleText.contains("${")) {
-                    System.err.println("WARN: 跳过含占位符的模块路径: " + moduleText);
+                    System.err.println("WARN: Skipping module path with placeholder: " + moduleText);
                     continue;
                 }
                 Path modulePom = normalized.getParent().resolve(moduleText).normalize();
@@ -200,7 +197,7 @@ public class MavenManifestParser implements DependencySource {
                 }
                 if (!Files.isRegularFile(modulePom)) {
                     throw new SourceException(SourceException.Code.PARSE_ERROR,
-                            "模块 POM 不存在: " + moduleText + "（相对 " + file + "）");
+                            "Module POM not found: " + moduleText + " (relative to " + file + ")");
                 }
                 collected.addAll(parse(modulePom, visited));
             }
