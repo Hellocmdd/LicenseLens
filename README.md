@@ -183,15 +183,15 @@ CI 配置在 `.github/workflows/ci.yml`，push / PR 到 `main` 或 `master` 时�
 
 问题与改动通过 GitHub Issue / PR 协作。流程：建分支（`feat/*` / `fix/*` / `test/*` / `docs/*`）→ 提交 → 推送 → PR → 指定 Reviewer（B 的扩展由 A 必审）→ 针对具体行为提意见 → 处理后复核 → Squash Merge。契约变更须先改 `CONTRACT.md` 并经三人同意。完整规则见 `docs/LicenseLens分工合作书.md`。
 
-代表性 PR 记录（来自 Git 历史）：PR #2（`chore/pre-dev-setup` → `master`）、PR #3（`feat/cli-maven-parser` → `master`）、PR #5（`feat/npm-parser` → `master`）、PR #6（`feat/go-parser` → `master`）、PR #12（跨生态许可证查找）与 PR #16（`feat/python-uv` → `master`）均已合并。具体 Review 意见、处理与复核结果以对应 GitHub PR 页面为准；本仓库不内嵌评审记录，也不代填成员核验结论。
+代表性 PR 记录（来自 Git 历史）：PR #2（`chore/pre-dev-setup` → `master`）、PR #3（`feat/cli-maven-parser` → `master`）、PR #5（`feat/npm-parser` → `master`）、PR #6（`feat/go-parser` → `master`）、PR #8（`feat(core): expand licenses.json + Policy 单测` → `master`）、PR #12（跨生态许可证查找 → `master`）、PR #16（`feat/python-uv` → `master`）、PR #22（`fix(core): ScanEngine IOException 分类` → `master`）、PR #24（`refactor(core): polish` → `master`）均已合并。具体 Review 意见、处理与复核结果以对应 GitHub PR 页面为准；本仓库不内嵌评审记录，也不代填成员核验结论。
 
 ## 成员贡献与AI核验
 
 | 姓名/学号                 | 本人实质改动及Commit/PR | 审查他人的改动及结果 | 关键决策与AI核验 |
 | ------------------------- | ----------------------- | -------------------- | ---------------- |
-| zzb/张展博(2024302111213)         | 待填                    | 待填                 | 待填             |
-| Hellocmdd/谭博友(2024302111237)   | 待填                    | 待填                 | 待填             |
-| GeneralDXL/段绪礼(2024302111046)  | 待填                    | 待填                 | 待填             |
+| zzb/张展博(2024302111213)         | spi 全部 8 接口 + core（ScanEngine、LicenseCatalog 54 条快照、PolicyEngine 两种策略、ReportRenderer/JsonReportRenderer）；PR #8（许可证库 4→42 + Policy 单测 13）、PR #12（跨生态许可证 lookup 三阶段匹配）、PR #22（ScanEngine IOException 分类 FileNotFoundException vs 其他）、PR #24（core polish：ScanStats record + unmodifiableMap + 消息统一）、PR #25（TOCTOU 修复 + NoSuchFileException catch + 全局消息英文） | PR #9（fix/parser-selection-order：ScanEngine 按 id() 字典序选解析器）、PR #10（feat/python-plugin：requirements.txt）、PR #14（CONTRACT.md 澄清：id() 示例、退出码 3 场景） | 退出码五档契约冻结；许可证匹配三阶段（ecosystem:name 精确命中 → 纯 name 回退 → UNKNOWN）；TOCTOU 反模式识别与 NIO/IO 异常继承链陷阱修复（Files.newBufferedReader 抛 NoSuchFileException 非 FileNotFoundException 子类） |
+| Hellocmdd/谭博友(2024302111237)   | CLI Main + ExitCode + PluginLoader（URLClassLoader）；distribution 统一装配模块；npm 插件（package-lock v1/v2/v3）；Go 插件（go.mod）；PR #2（pre-dev-setup 脚手架）、PR #5（feat/npm-parser）、PR #6（feat/go-parser）、PR #14（chore/build-distribution：统一装配 + 文档事实同步）、PR #17（加固交付链路 + 声明层审计） | 作为仓库 owner，Review 全部 PR 并 Squash Merge | CLI 子命令契约与退出码冻结；distribution 模块自动装配（无需手工复制 jar）；npm/go 插件 supports() 按文件名精确认领策略 |
+| GeneralDXL/段绪礼(2024302111046)  | MavenManifestParser（core 内置解析器，DOM + XXE 防护 + modules 递归展开）；Python 插件（requirements.txt / pyproject.toml / uv.lock / environment.yml / conda-lock.yml，单门面 id="python" 内部派发）；OnlineEnricher（--online 联网补充）；PR #3（feat/cli-maven-parser + T1–T6 测试）、PR #10（feat/python-plugin：requirements.txt）、PR #16（feat/python-uv：四种新格式）、PR #23（feat/online-lookup） | PR #12（跨生态许可证查找，Reviewer）、PR #14（CONTRACT.md 澄清，[APPROVED]） | supports() 契约对齐（Review PR #9）；Python 插件内部派发架构（issue #13）；OnlineEnricher 确定性优先：联网结果只终端展示、不写入报告 |
 
 ## 许可与已知限制
 
