@@ -488,7 +488,7 @@ CLI  → 写 report.md，打印摘要，按结果设置退出码
 
 | 项 | 内容 |
 | --- | --- |
-| 版本 | 当前开发分支准备发布 `v0.2.x`；本地 `v0.2.0` 标签仍在旧 `master` 的 `22eb39e`，发布前需删旧标签重打 |
+| 版本 | `v0.2.0`：Tag 指向最终交付 Commit（此前指向旧 `master` 的 `22eb39e`，已按发布流程删除重打），附注标签 |
 | 制品 | release workflow 按 Tag 生成 `licenselens-${TAG}-linux.tar.gz`（含 `run.sh`）与 `licenselens-${TAG}-windows.zip`（含 `run.bat`），各附 `.sha256`；包内为 cli jar、npm / Go / Python 插件 jar、samples、README、LICENSE 与 `RUN.md` |
 | 环境 | JDK 21，无需 IDE |
 | 运行 | `mvn -B clean verify` 后在 `distribution/target/dist/` 执行 `java -jar licenselens-cli.jar scan --manifest samples/demo-maven/pom.xml`（发布版以 `RELEASE.md` 中记录的产物名为准） |
@@ -497,7 +497,7 @@ CLI  → 写 report.md，打印摘要，按结果设置退出码
 
 ```bash
 git status                    # 干净
-mvn -B clean verify           # 通过，224 个测试全绿
+mvn -B clean verify           # 通过，242 个测试全绿
 git rev-parse HEAD            # 确认最终 Commit
 git tag -a vX.Y.Z -m "release: LicenseLens vX.Y.Z"
 git rev-list -n 1 vX.Y.Z      # 与 HEAD 一致
@@ -539,7 +539,7 @@ Get-FileHash licenselens-vX.Y.Z-windows.zip -Algorithm SHA256
 | --- | --- | --- |
 | 一个核心场景 | `scan` 一条命令 → 报告 + 退出码 | 演示脚本 |
 | 一种扩展机制 + 一个独立扩展 | `DependencySource` SPI + npm 插件 | 插件 jar + `git log` 证明核心未改 |
-| 有效测试 | 224 个用例覆盖三类行为、Python 五类清单与 CLI 插件集成 | 测试报告 |
+| 有效测试 | 242 个用例覆盖三类行为、Python 五类清单、CLI 插件集成与在线补充的离线降级 | 测试报告 |
 | 基础质量控制 | Checkstyle + CI | CI 运行记录 |
 | 真实协作 | 每人一个 PR + 一次实质 Review | README 协作表 |
 | 可追溯发布 | 附注 Tag + SHA-256 | RELEASE.md |
@@ -581,7 +581,7 @@ Get-FileHash licenselens-vX.Y.Z-windows.zip -Algorithm SHA256
 
 | 阶段 | 方向 | 状态 / 前置条件 |
 | --- | --- | --- |
-| v0.2.x（当前开发分支） | 工程加固与声明层增强：显式 UTF-8、插件加载诊断、Maven modules 展开、外置 catalog、JSON 报告、T7/T8 集成测试 | 已实现于 `chore/delivery-hardening`，待 Review / 发布确认；`v0.2.0` 标签仍在旧 `master`，发布前需重打 |
+| v0.2.0（已发布） | 工程加固与声明层增强：显式 UTF-8、插件加载诊断、Maven modules 展开、外置 catalog、JSON 报告、T7/T8 集成测试，以及默认关闭的 `--online` 联网补充展示 | 已合并至 `master` 并打附注 Tag；`--online` 仅终端展示、不写入报告、不影响退出码 |
 | v0.3 | 增加 Gradle 解析器 | 契约无需变更；当前未实现 |
 | v0.4 | 支持传递依赖（解析依赖树） | 需要新的解析能力与缓存策略 |
 | v1.0 | SBOM 导出、联网许可证数据源等 | 需明确数据版本与校验方式；外置 catalog 已在 v0.2.x 实现 |
