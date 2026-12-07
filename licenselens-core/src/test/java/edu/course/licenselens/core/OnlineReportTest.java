@@ -84,7 +84,8 @@ class OnlineReportTest {
     }
 
     private static String withoutTimestamp(String report) {
-        return report.replaceAll("\"generatedAt\": \"[^\"]+\"", "\"generatedAt\": \"<ts>\"");
+        return report.replaceAll("生成时间：[^\\n]+", "生成时间：<ts>")
+                .replaceAll("\"generatedAt\": \"[^\"]+\"", "\"generatedAt\": \"<ts>\"");
     }
 
     private static ReportRenderer.ScanRow row(String ecosystem, String name, String version,
