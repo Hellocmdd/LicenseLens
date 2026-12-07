@@ -114,8 +114,6 @@ public class ReportRenderer {
         }
         sb.append("\n");
 
-        appendOnlineSection(sb, online);
-
         if (stats.blocked() > 0) {
             sb.append("## ⚠️ 审计未通过\n\n");
             sb.append("存在 ").append(stats.blocked()).append(" 个阻断依赖，请在合并或发布前处理。\n");
@@ -123,6 +121,8 @@ public class ReportRenderer {
             sb.append("## ✅ 审计通过\n\n");
             sb.append("所有依赖符合策略要求。\n");
         }
+
+        appendOnlineSection(sb, online);
 
         return sb.toString();
     }
@@ -143,7 +143,7 @@ public class ReportRenderer {
                 .sorted()
                 .toList();
 
-        sb.append("## 在线补充（非权威）\n\n");
+        sb.append("\n## 在线补充（非权威）\n\n");
         sb.append("- 抓取时间：").append(online.fetchedAt()).append("\n");
         sb.append("- 数据来源：").append(sources.isEmpty() ? "-" : String.join("、", sources)).append("\n");
         sb.append("- 说明：在线信息来自公共注册表，仅供人工核对；不参与策略判定与退出码，审计结论以本地快照为准。\n\n");

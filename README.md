@@ -4,7 +4,7 @@
 
 - 仓库地址：[https://github.com/Hellocmdd/LicenseLens](https://github.com/Hellocmdd/LicenseLens)（SSH：`git@github.com:Hellocmdd/LicenseLens.git`）
 - 系统设计：`docs/DESIGN.docx`（系统设计文档）、`docs/CONTRACT.md`（扩展契约）、`docs/LicenseLens分工合作书.md`（分工与协作规则）
-- 项目状态：**核心链路与三个扩展均已跑通**。Maven 清单解析、许可证快照匹配、两种策略、Markdown / JSON 报告与 CLI 退出码均已有测试覆盖；npm `package-lock.json`（v1/v2/v3）、Go `go.mod` 与 Python `requirements.txt` / `pyproject.toml` / `uv.lock` / `environment.yml` / `conda-lock.yml` 均有独立插件与契约测试（39 / 40 / 77 个），详见“已知限制”。
+- 项目状态：**核心链路与三个扩展均已跑通**，当前版本 `v0.3.0`。Maven 清单解析、许可证快照匹配、两种策略、Markdown / JSON 报告与 CLI 退出码均已有测试覆盖；npm `package-lock.json`（v1/v2/v3）、Go `go.mod` 与 Python `requirements.txt` / `pyproject.toml` / `uv.lock` / `environment.yml` / `conda-lock.yml` 均有独立插件与契约测试（39 / 40 / 77 个），`--online` 可选补充信息默认关闭并写入报告的非权威章节，详见“已知限制”。
 
 ## 用户、场景与范围
 
@@ -103,9 +103,9 @@ java -jar licenselens-cli.jar scan \
 java -jar licenselens-cli.jar scan \
   --manifest samples/demo-maven/pom.xml --catalog ./my-licenses.json --out report.md
 
-# 在线补充信息：默认关闭，结果只打印到终端，不写入报告
+# 在线补充信息：默认关闭；写入报告的“在线补充（非权威）”章节，不影响判定与退出码
 java -jar licenselens-cli.jar scan \
-  --manifest samples/demo-maven/pom.xml --online
+  --manifest samples/demo-online/pom.xml --online --out report.md
 ```
 
 终端摘要是一行，便于从 CI 日志里定位结果：
@@ -172,6 +172,10 @@ java -jar licenselens-cli.jar scan \
 | `samples/edge/bad-requirements.txt` | Python 格式错误 fixture，第 3 行非法；CLI 扫描返回退出码 3 |
 | `samples/edge/bad-pyproject/pyproject.toml` | Python 声明清单格式错误 fixture，第 5 行非法；CLI 扫描返回退出码 3 |
 | `samples/edge/bad-environment/environment.yml` | conda 清单格式错误 fixture，第 3 行非法；CLI 扫描返回退出码 3 |
+| `samples/demo-online/pom.xml` | `--online` 演示：junit-jupiter 快照一致、guava 许可证来自 parent pom |
+| `samples/demo-online/package-lock.json` | `--online` 演示：express / lodash 为 v3 格式的 trimmed fixture，用于展示版本新旧与来源 |
+| `samples/demo-online/requirements.txt` | `--online` 演示：requests / numpy 固定版本，展示 PyPI 镜像查询 |
+| `samples/demo-online/go.mod` | `--online` 演示：google/uuid 与 stretchr/testify，展示 goproxy / GitHub 查询 |
 
 ## 测试与检查
 
@@ -193,7 +197,7 @@ CI 配置在 `.github/workflows/ci.yml`，push / PR 到 `main` 或 `master` 时�
 | ------------------------- | ----------------------- | -------------------- | ---------------- |
 | zzb/张展博(2024302111213)         | spi 全部 8 接口 + core（ScanEngine、LicenseCatalog 54 条快照、PolicyEngine 两种策略、ReportRenderer/JsonReportRenderer）；PR #8（许可证库 4→42 + Policy 单测 13）、PR #12（跨生态许可证 lookup 三阶段匹配）、PR #22（ScanEngine IOException 分类 FileNotFoundException vs 其他）、PR #24（core polish：ScanStats record + unmodifiableMap + 消息统一）、PR #25（TOCTOU 修复 + NoSuchFileException catch + 全局消息英文） | PR #9（fix/parser-selection-order：ScanEngine 按 id() 字典序选解析器）、PR #10（feat/python-plugin：requirements.txt）、PR #14（CONTRACT.md 澄清：id() 示例、退出码 3 场景） | 退出码五档契约冻结；许可证匹配三阶段（ecosystem:name 精确命中 → 纯 name 回退 → UNKNOWN）；TOCTOU 反模式识别与 NIO/IO 异常继承链陷阱修复（Files.newBufferedReader 抛 NoSuchFileException 非 FileNotFoundException 子类） |
 | Hellocmdd/谭博友(2024302111237)   | CLI Main + ExitCode + PluginLoader（URLClassLoader）；distribution 统一装配模块；npm 插件（package-lock v1/v2/v3）；Go 插件（go.mod）；PR #2（pre-dev-setup 脚手架）、PR #5（feat/npm-parser）、PR #6（feat/go-parser）、PR #14（chore/build-distribution：统一装配 + 文档事实同步）、PR #17（加固交付链路 + 声明层审计） | 作为仓库 owner，Review 全部 PR 并 Squash Merge | CLI 子命令契约与退出码冻结；distribution 模块自动装配（无需手工复制 jar）；npm/go 插件 supports() 按文件名精确认领策略 |
-| GeneralDXL/段绪礼(2024302111046)  | MavenManifestParser（core 内置解析器，DOM + XXE 防护 + modules 递归展开）；Python 插件（requirements.txt / pyproject.toml / uv.lock / environment.yml / conda-lock.yml，单门面 id="python" 内部派发）；OnlineEnricher（--online 联网补充）；PR #3（feat/cli-maven-parser + T1–T6 测试）、PR #10（feat/python-plugin：requirements.txt）、PR #16（feat/python-uv：四种新格式）、PR #23（feat/online-lookup） | PR #12（跨生态许可证查找，Reviewer）、PR #14（CONTRACT.md 澄清，[APPROVED]） | supports() 契约对齐（Review PR #9）；Python 插件内部派发架构（issue #13）；OnlineEnricher 确定性优先：联网补充写入报告独立章节、标注非权威、默认关闭 |
+| GeneralDXL/段绪礼(2024302111046)  | MavenManifestParser（core 内置解析器，DOM + XXE 防护 + modules 递归展开）；Python 插件（requirements.txt / pyproject.toml / uv.lock / environment.yml / conda-lock.yml，单门面 id="python" 内部派发）；OnlineEnricher（--online 联网补充）；PR #3（feat/cli-maven-parser + T1–T6 测试）、PR #10（feat/python-plugin：requirements.txt）、PR #16（feat/python-uv：四种新格式）、PR #23（feat/online-lookup）、PR #27（--online 写入报告 + samples/demo-online） | PR #12（跨生态许可证查找，Reviewer）、PR #14（CONTRACT.md 澄清，[APPROVED]） | supports() 契约对齐（Review PR #9）；Python 插件内部派发架构（issue #13）；OnlineEnricher 确定性优先：联网补充写入报告独立章节、标注非权威、默认关闭 |
 
 ## 许可与已知限制
 

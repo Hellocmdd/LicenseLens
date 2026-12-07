@@ -30,7 +30,7 @@
 
 ## 3. 测试数据
 
-- 优先使用 `samples/` 下真实产物：`demo-maven/pom.xml`、`demo-npm/package-lock.json`（v3）与 `package-lock.v2.json`（v2）、`demo-go/go.mod` 与 `go.single-require.mod`、`edge/` 下的空清单与语法错误样例。
+- 优先使用 `samples/` 下真实产物：`demo-maven/pom.xml`、`demo-npm/package-lock.json`（v3）与 `package-lock.v2.json`（v2）、`demo-go/go.mod` 与 `go.single-require.mod`、`demo-python/` 的五类清单、`demo-online/` 的联网补充演示清单，以及 `edge/` 下的空清单与语法错误样例。
 - 需要临时文件时用 `@TempDir`，写文件显式指定 `StandardCharsets.UTF_8`。
 - 路径从测试资源或参数获得，不写死盘符；换行符用 `System.lineSeparator()` 或按行解析，避免 Windows/Linux 差异。
 - 新增样例要同时说明"它覆盖什么边界"，放进 `samples/` 对应目录，并在 README 的样例表中登记。

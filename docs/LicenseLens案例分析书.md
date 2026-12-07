@@ -179,6 +179,10 @@ licenselens/
 │  ├─ demo-python/uv.lock
 │  ├─ demo-python/environment.yml
 │  ├─ demo-python/conda-lock.yml
+│  ├─ demo-online/pom.xml
+│  ├─ demo-online/package-lock.json
+│  ├─ demo-online/requirements.txt
+│  ├─ demo-online/go.mod
 │  ├─ edge/empty.xml
 │  └─ edge/bad-lock.json
 ├─ docs/
@@ -488,7 +492,7 @@ CLI  → 写 report.md，打印摘要，按结果设置退出码
 
 | 项 | 内容 |
 | --- | --- |
-| 版本 | `v0.2.0`：Tag 指向最终交付 Commit（此前指向旧 `master` 的 `22eb39e`，已按发布流程删除重打），附注标签 |
+| 版本 | `v0.3.0`：在 `v0.2.0` 基础上把 `--online` 补充信息写入报告并补充 `samples/demo-online/` 用例，附注标签指向最终交付 Commit |
 | 制品 | release workflow 按 Tag 生成 `licenselens-${TAG}-linux.tar.gz`（含 `run.sh`）与 `licenselens-${TAG}-windows.zip`（含 `run.bat`），各附 `.sha256`；包内为 cli jar、npm / Go / Python 插件 jar、samples、README、LICENSE 与 `RUN.md` |
 | 环境 | JDK 21，无需 IDE |
 | 运行 | `mvn -B clean verify` 后在 `distribution/target/dist/` 执行 `java -jar licenselens-cli.jar scan --manifest samples/demo-maven/pom.xml`（发布版以 `RELEASE.md` 中记录的产物名为准） |
@@ -582,8 +586,9 @@ Get-FileHash licenselens-vX.Y.Z-windows.zip -Algorithm SHA256
 | 阶段 | 方向 | 状态 / 前置条件 |
 | --- | --- | --- |
 | v0.2.0（已发布） | 工程加固与声明层增强：显式 UTF-8、插件加载诊断、Maven modules 展开、外置 catalog、JSON 报告、T7/T8 集成测试，以及默认关闭的 `--online` 联网补充展示 | 已合并至 `master` 并打附注 Tag；`--online` 仅终端展示、不写入报告、不影响退出码 |
-| v0.3 | 增加 Gradle 解析器 | 契约无需变更；当前未实现 |
-| v0.4 | 支持传递依赖（解析依赖树） | 需要新的解析能力与缓存策略 |
+| v0.3.0（本版本） | `--online` 升级为报告内的非权威补充章节：按声明版本查询、Maven parent pom、Go semver、错误分类与重试缓存，并补充 `samples/demo-online/` 用例 | 默认关闭；在线内容不参与判定、排序与退出码；关闭时输出与离线逐字节一致 |
+| v0.4 | 增加 Gradle 解析器 | 契约无需变更；当前未实现 |
+| v0.5 | 支持传递依赖（解析依赖树） | 需要新的解析能力与缓存策略 |
 | v1.0 | SBOM 导出、联网许可证数据源等 | 需明确数据版本与校验方式；外置 catalog 已在 v0.2.x 实现 |
 
 ---

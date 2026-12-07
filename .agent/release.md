@@ -17,13 +17,17 @@
    java -jar licenselens-cli.jar scan --manifest samples/demo-python/uv.lock
    java -jar licenselens-cli.jar scan --manifest samples/demo-python/environment.yml
    java -jar licenselens-cli.jar scan --manifest samples/demo-python/conda-lock.yml
+   java -jar licenselens-cli.jar scan --manifest samples/demo-online/pom.xml --online
+   java -jar licenselens-cli.jar scan --manifest samples/demo-online/package-lock.json --online
+   java -jar licenselens-cli.jar scan --manifest samples/demo-online/requirements.txt --online
+   java -jar licenselens-cli.jar scan --manifest samples/demo-online/go.mod --online
 4. README 的构建/运行命令与当前产物名一致，无占位符
 5. git status 干净
 ```
 
-- 版本号按实际成熟度选；当前开发分支准备发布 `v0.2.x`，不强行凑 `1.0.0`。
+- 版本号按实际成熟度选；当前准备发布 `v0.3.x`（新增 `--online` 写入报告与样例），不强行凑 `1.0.0`。
 - 发布 Tag 与 jar 版本号无需一致：`pom.xml` 当前为 `0.1.0-SNAPSHOT`，release workflow 以 Tag 名生成 `licenselens-${TAG}-linux.tar.gz` 与 `licenselens-${TAG}-windows.zip`；README 中的命令已与产物名对齐。
-- 本地 `v0.2.0` 标签仍在旧 `master` 提交 `22eb39e`，发布当前成果前需删除旧标签重打。
+- `v0.2.0` 已发布在 `master` 最终交付 Commit `d9dab7c`；下一个版本按新功能升次版本号（`v0.3.0`），旧标签保持不动。
 
 ## 2. 打 Tag
 
