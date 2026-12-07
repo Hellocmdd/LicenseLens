@@ -84,7 +84,7 @@ class OnlineReportTest {
     }
 
     private static String withoutTimestamp(String report) {
-        return report.replaceAll("生成时间：[^\\n]+", "生成时间：<ts>")
+        return report.replaceAll("\\*\\*生成时间\\*\\*: [^\\n]+", "**生成时间**: <ts>")
                 .replaceAll("\"generatedAt\": \"[^\"]+\"", "\"generatedAt\": \"<ts>\"");
     }
 
