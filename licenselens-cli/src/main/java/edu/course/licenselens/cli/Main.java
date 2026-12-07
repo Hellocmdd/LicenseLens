@@ -2,12 +2,12 @@ package edu.course.licenselens.cli;
 
 import edu.course.licenselens.core.CampusPolicy;
 import edu.course.licenselens.core.LicenseCatalog;
+import edu.course.licenselens.core.OnlineInfo;
 import edu.course.licenselens.core.PermissiveOnlyPolicy;
 import edu.course.licenselens.core.PolicyEngine;
 import edu.course.licenselens.core.ScanEngine;
 import edu.course.licenselens.core.ScanResult;
 import edu.course.licenselens.core.internal.MavenManifestParser;
-import edu.course.licenselens.spi.Dependency;
 import edu.course.licenselens.spi.DependencySource;
 import edu.course.licenselens.spi.Policy;
 import edu.course.licenselens.spi.SourceException;
@@ -17,6 +17,7 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -43,7 +44,7 @@ public class Main {
               --catalog <路径>     外置许可证快照（缺失或非法时回退内置）             [默认: 内置]
               --format <格式>      markdown | json                                    [默认: markdown]
               --out <路径>         报告输出路径                                     [默认: ./report.md]
-              --online            联网补充许可证与最新版本（国内源优先，仅终端展示）  [默认: 关闭]
+              --online            联网补充许可证与最新版本（国内源优先，非权威，写入报告） [默认: 关闭]
               -h, --help           显示帮助""";
 
     private static final String DEFAULT_POLICY = "campus";
@@ -65,6 +66,17 @@ public class Main {
      * @return 退出码，不抛出运行时异常
      */
     static ExitCode run(String[] args) {
+        return run(args, new OnlineEnricher());
+    }
+
+    /**
+     * 运行主逻辑，允许注入联网查询实现（测试用，避免访问网络）。
+     *
+     * @param args     命令行参数
+     * @param enricher 联网补充信息查询器
+     * @return 退出码，不抛出运行时异常
+     */
+    static ExitCode run(String[] args, OnlineEnricher enricher) {
         if (args.length == 0 || containsHelp(args)) {
             System.out.println(USAGE);
             return ExitCode.OK;
@@ -107,7 +119,12 @@ public class Main {
             sources.addAll(pluginLoader.loadAll(options.pluginsDir()));
 
             ScanEngine engine = new ScanEngine(new LicenseCatalog(options.catalog()), sources, policyEngine);
-            ScanResult result = engine.scan(manifest, options.policyId(), options.format());
+
+            List<OnlineEnricher.Row> onlineRows = options.online()
+                    ? enrich(engine, manifest, enricher) : List.of();
+            OnlineInfo online = buildOnline(engine, manifest, onlineRows, options.online());
+
+            ScanResult result = engine.scan(manifest, options.policyId(), options.format(), online);
 
             if (!writeReport(options.out(), result.reportContent())) {
                 System.err.println("WARN: 报告未写出，退出码只反映审计结果");
@@ -118,7 +135,7 @@ public class Main {
                     result.blockedCount(), result.unknownCount());
 
             if (options.online()) {
-                printOnline(engine, manifest);
+                enricher.print(System.out, onlineRows);
             }
 
             return ExitCode.fromValue(result.exitCode());
@@ -146,15 +163,30 @@ public class Main {
     }
 
     /**
-     * 打印可选的联网补充信息；失败只告警，不影响扫描结论与退出码。
+     * 查询联网补充信息；清单解析失败时只告警，不影响后续扫描的错误处理。
      */
-    private static void printOnline(ScanEngine engine, Path manifest) {
+    private static List<OnlineEnricher.Row> enrich(ScanEngine engine, Path manifest, OnlineEnricher enricher) {
         try {
-            List<Dependency> dependencies = engine.resolveDependencies(manifest);
-            OnlineEnricher enricher = new OnlineEnricher();
-            enricher.print(System.out, enricher.enrich(dependencies));
+            return enricher.enrich(engine.resolveDependencies(manifest));
         } catch (SourceException e) {
             System.err.println("WARN: 跳过联网补充信息: " + e.getMessage());
+            return List.of();
+        }
+    }
+
+    /**
+     * 组装报告用的在线补充信息；没有查询结果或清单无法解析时返回空信息。
+     */
+    private static OnlineInfo buildOnline(ScanEngine engine, Path manifest,
+                                          List<OnlineEnricher.Row> rows, boolean online) {
+        if (!online || rows.isEmpty()) {
+            return OnlineInfo.empty();
+        }
+        try {
+            return OnlineInfoBuilder.build(engine.resolveDependencies(manifest), rows,
+                    engine::lookupLicense, Instant.now().toString());
+        } catch (SourceException e) {
+            return OnlineInfo.empty();
         }
     }
 

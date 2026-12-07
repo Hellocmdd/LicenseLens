@@ -178,6 +178,44 @@ class MainTest {
         assertTrue(Files.exists(out), "报告文件应被写出");
     }
 
+    @Test
+    @DisplayName("--online：联网查询结果写入报告，且不改变退出码")
+    void shouldWriteOnlineSectionToReport(@TempDir Path tmp) throws IOException {
+        Path out = tmp.resolve("report.md");
+        OnlineEnricher offline = new OnlineEnricher(url -> {
+            throw new IOException("测试环境不联网");
+        });
+
+        ExitCode code = Main.run(new String[]{
+                "scan", "--manifest", sample("demo-maven/pom.xml").toString(),
+                "--online", "--out", out.toString()
+        }, offline);
+
+        assertEquals(ExitCode.BLOCKED, code, "联网补充不得改变审计结论");
+        String content = Files.readString(out);
+        assertTrue(content.contains("## 在线补充（非权威）"), "报告应包含在线章节");
+        assertTrue(content.contains("不可达"), "网络失败时应标注不可达");
+        assertTrue(content.contains("maven:"), "应列出依赖的标识");
+    }
+
+    @Test
+    @DisplayName("--online：JSON 报告包含 online 对象")
+    void shouldWriteOnlineBlockToJsonReport(@TempDir Path tmp) throws IOException {
+        Path out = tmp.resolve("report.json");
+        OnlineEnricher offline = new OnlineEnricher(url -> {
+            throw new IOException("测试环境不联网");
+        });
+
+        Main.run(new String[]{
+                "scan", "--manifest", sample("demo-maven/pom.xml").toString(),
+                "--format", "json", "--online", "--out", out.toString()
+        }, offline);
+
+        String content = Files.readString(out);
+        assertTrue(content.contains("\"online\": {"), "JSON 报告应包含 online 对象");
+        assertTrue(content.contains("\"authoritative\": false"), "在线数据应声明为非权威");
+    }
+
     private static Path sample(String relative) {
         return repoRoot().resolve("samples").resolve(relative);
     }
