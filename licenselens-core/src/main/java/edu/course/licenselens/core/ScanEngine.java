@@ -137,6 +137,36 @@ public class ScanEngine {
      * @throws SourceException 清单不存在、语法错误或没有解析器支持该格式
      */
     public ScanResult scan(Path manifest, String policyId, String format) throws SourceException {
+        return scan(manifest, policyId, format, OnlineInfo.empty());
+    }
+
+    /**
+     * 查询单个依赖在本地许可证快照中的记录。
+     * <p>
+     * 供 CLI 在联网补充时比对"在线许可证与本地快照是否一致"，不改变扫描行为。
+     *
+     * @param dep 依赖
+     * @return 快照记录；未命中时返回 UNKNOWN 级别的记录
+     */
+    public LicenseInfo lookupLicense(Dependency dep) {
+        return catalog.lookup(dep);
+    }
+
+    /**
+     * 执行扫描并按指定格式生成报告，可附带在线补充信息。
+     * <p>
+     * 在线补充只写入报告，不参与许可证匹配、策略判定与退出码；
+     * 传入 {@link OnlineInfo#empty()} 时输出与 {@link #scan(Path, String, String)} 完全一致。
+     *
+     * @param manifest 清单文件路径
+     * @param policyId 策略标识（"campus" 或 "permissive-only"）
+     * @param format   报告格式，"markdown" 或 "json"
+     * @param online   在线补充信息
+     * @return 扫描结果（含退出码和报告）
+     * @throws SourceException 清单不存在、语法错误或没有解析器支持该格式
+     */
+    public ScanResult scan(Path manifest, String policyId, String format, OnlineInfo online)
+            throws SourceException {
         if (!"markdown".equals(format) && !"json".equals(format)) {
             throw new IllegalArgumentException("不支持的报告格式: " + format);
         }
@@ -161,10 +191,11 @@ public class ScanEngine {
             if (info.risk() == RiskLevel.UNKNOWN) unknownCount++;
         }
 
-        // 7. 生成报告
+        // 7. 生成报告（在线信息只影响报告内容，不影响上面的判定）
+        OnlineInfo onlineInfo = online == null ? OnlineInfo.empty() : online;
         String report = "json".equals(format)
-                ? new JsonReportRenderer().render(rows, policy, manifest.toString())
-                : renderer.render(rows, policy, manifest.toString());
+                ? new JsonReportRenderer().render(rows, policy, manifest.toString(), onlineInfo)
+                : renderer.render(rows, policy, manifest.toString(), onlineInfo);
 
         // 8. 计算退出码
         int exitCode = blockedCount > 0 ? 1 : 0;

@@ -64,6 +64,19 @@ public class ReportRenderer {
      * @return Markdown 字符串
      */
     public String render(List<ScanRow> rows, Policy policy, String manifest) {
+        return render(rows, policy, manifest, OnlineInfo.empty());
+    }
+
+    /**
+     * 渲染完整 Markdown 报告，并按需附上在线补充章节。
+     *
+     * @param rows     扫描结果行
+     * @param policy   使用的策略
+     * @param manifest 清单文件路径
+     * @param online   在线补充信息；{@link OnlineInfo#empty()} 表示不输出该章节
+     * @return Markdown 字符串
+     */
+    public String render(List<ScanRow> rows, Policy policy, String manifest, OnlineInfo online) {
         List<ScanRow> sorted = new ArrayList<>(rows);
         sorted.sort(SORTER);
 
@@ -101,6 +114,8 @@ public class ReportRenderer {
         }
         sb.append("\n");
 
+        appendOnlineSection(sb, online);
+
         if (stats.blocked() > 0) {
             sb.append("## ⚠️ 审计未通过\n\n");
             sb.append("存在 ").append(stats.blocked()).append(" 个阻断依赖，请在合并或发布前处理。\n");
@@ -110,5 +125,84 @@ public class ReportRenderer {
         }
 
         return sb.toString();
+    }
+
+    /**
+     * 追加"在线补充（非权威）"章节；没有在线数据时什么都不写，保证离线报告字节不变。
+     */
+    private static void appendOnlineSection(StringBuilder sb, OnlineInfo online) {
+        if (online == null || online.isEmpty()) {
+            return;
+        }
+        List<OnlineRow> sorted = new ArrayList<>(online.rows());
+        sorted.sort(Comparator.comparing(OnlineRow::dependency).thenComparing(OnlineRow::declaredVersion));
+        List<String> sources = sorted.stream()
+                .map(OnlineRow::source)
+                .filter(source -> !source.isBlank())
+                .distinct()
+                .sorted()
+                .toList();
+
+        sb.append("## 在线补充（非权威）\n\n");
+        sb.append("- 抓取时间：").append(online.fetchedAt()).append("\n");
+        sb.append("- 数据来源：").append(sources.isEmpty() ? "-" : String.join("、", sources)).append("\n");
+        sb.append("- 说明：在线信息来自公共注册表，仅供人工核对；不参与策略判定与退出码，审计结论以本地快照为准。\n\n");
+        sb.append("| 依赖 | 声明版本 | 在线许可证 | 快照比对 | 最新版本 | 版本状态 | 来源 | 状态 |\n");
+        sb.append("|---|---|---|---|---|---|---|---|\n");
+        for (OnlineRow row : sorted) {
+            sb.append("| ").append(cell(row.dependency()))
+                    .append(" | ").append(cell(blankAs(row.declaredVersion())))
+                    .append(" | ").append(cell(licenseText(row)))
+                    .append(" | ").append(cell(licenseStatusText(row.licenseStatus())))
+                    .append(" | ").append(cell(blankAs(row.latestVersion())))
+                    .append(" | ").append(cell(versionStatusText(row.versionStatus())))
+                    .append(" | ").append(cell(blankAs(row.source())))
+                    .append(" | ").append(cell(statusText(row.status())))
+                    .append(" |\n");
+        }
+        sb.append("\n");
+    }
+
+    private static String licenseText(OnlineRow row) {
+        if (!"OK".equals(row.status())) {
+            return "-";
+        }
+        String license = row.license().isBlank() ? "未声明" : row.license();
+        return row.note().isBlank() ? license : license + "（" + row.note() + "）";
+    }
+
+    private static String licenseStatusText(String status) {
+        return switch (status) {
+            case "SAME" -> "✅ 一致";
+            case "DIFFERENT" -> "⚠️ 不一致";
+            default -> "-";
+        };
+    }
+
+    private static String versionStatusText(String status) {
+        return switch (status) {
+            case "CURRENT" -> "已最新";
+            case "OUTDATED" -> "有新版本";
+            default -> "-";
+        };
+    }
+
+    private static String statusText(String status) {
+        return switch (status) {
+            case "OK" -> "OK";
+            case "NOT_FOUND" -> "未找到";
+            case "OFFLINE" -> "不可达";
+            case "UNREADABLE" -> "无法解析";
+            case "SKIPPED" -> "不支持该生态";
+            default -> status;
+        };
+    }
+
+    private static String blankAs(String value) {
+        return value == null || value.isBlank() ? "-" : value;
+    }
+
+    private static String cell(String value) {
+        return value.replace("|", "\\|");
     }
 }

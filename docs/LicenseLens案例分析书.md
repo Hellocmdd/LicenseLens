@@ -497,7 +497,7 @@ CLI  → 写 report.md，打印摘要，按结果设置退出码
 
 ```bash
 git status                    # 干净
-mvn -B clean verify           # 通过，242 个测试全绿
+mvn -B clean verify           # 通过，259 个测试全绿
 git rev-parse HEAD            # 确认最终 Commit
 git tag -a vX.Y.Z -m "release: LicenseLens vX.Y.Z"
 git rev-list -n 1 vX.Y.Z      # 与 HEAD 一致
@@ -539,7 +539,7 @@ Get-FileHash licenselens-vX.Y.Z-windows.zip -Algorithm SHA256
 | --- | --- | --- |
 | 一个核心场景 | `scan` 一条命令 → 报告 + 退出码 | 演示脚本 |
 | 一种扩展机制 + 一个独立扩展 | `DependencySource` SPI + npm 插件 | 插件 jar + `git log` 证明核心未改 |
-| 有效测试 | 242 个用例覆盖三类行为、Python 五类清单、CLI 插件集成与在线补充的离线降级 | 测试报告 |
+| 有效测试 | 259 个用例覆盖三类行为、Python 五类清单、CLI 插件集成与在线补充的离线降级 | 测试报告 |
 | 基础质量控制 | Checkstyle + CI | CI 运行记录 |
 | 真实协作 | 每人一个 PR + 一次实质 Review | README 协作表 |
 | 可追溯发布 | 附注 Tag + SHA-256 | RELEASE.md |
