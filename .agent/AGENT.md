@@ -44,7 +44,7 @@ LicenseLens 是开源依赖许可证合规审计器：读取项目依赖清单�
 - **注册与选择**：内置 Maven 解析器由构造注入，不走 ServiceLoader；外部插件靠 jar 内 `META-INF/services/edu.course.licenselens.spi.DependencySource` 声明，按 `id()` 字典序取第一个 `supports()` 为 true 的解析器（内置 Maven 的 id 为 `maven`；Python 扩展已注册 `python`、`python-uv` 与 `python-conda` 三个 id，认领范围按文件名互斥）。
 - **确定性输出**：报告排序固定为风险降序，同风险等级内按名称升序；风险序为 `STRONG_COPYLEFT` → `WEAK_COPYLEFT` → `PERMISSIVE` → `UNKNOWN`（**不是** `RiskLevel` 的声明顺序，别直接用 `ordinal()`）。同一输入排序一致；报告含生成时间，字节不完全一致。
 - **许可证快照**：`licenses.json` 当前收录 54 条，覆盖 Maven / npm / Go / Python；先按 `ecosystem:name` 精确匹配，未命中回退纯名称，最后返回 `UNKNOWN` 占位，不得猜测许可证。
-- **范围边界（本次不做）**：传递依赖分析、联网查询许可证、SBOM 导出、源码扫描、GUI、Gradle 解析器、插件市场、热加载、多版本兼容。许可证结论为课程级判断，不构成法律意见。
+- **范围边界（本次不做）**：传递依赖分析、SBOM 导出、源码扫描、GUI、Gradle 解析器、插件市场、热加载、多版本兼容。联网查询仅以默认关闭的 `--online` 提供非权威补充信息（写入报告独立章节，不参与判定与退出码）。许可证结论为课程级判断，不构成法律意见。
 
 常用命令（项目根目录执行）：
 
