@@ -1,5 +1,5 @@
 # 插件分支专用 CI：只验证 Go 扩展，不依赖 core / cli 的完成度。
-# 主 CI（ci.yml）由 C 负责，仅在 main/master 触发；本文件不改动它。
+# 主 CI（ci.yml）由 B 负责，仅在 main/master 触发；本文件不改动它。
 name: Go Plugin CI
 
 on:
