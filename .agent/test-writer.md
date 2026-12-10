@@ -56,7 +56,7 @@ mvn -B test -f plugins/licenselens-python/pom.xml           # Python 扩展单�
 ```
 
 - 单独构建扩展时才需要先 `mvn -B -N install -DskipTests` 和 `mvn -B -pl licenselens-spi install -DskipTests`；根 reactor 构建不需要手工安装或复制 jar。
-- 测试不联网、不依赖本地 Maven 仓库之外的私有产物。
+- 测试不访问真实外网、不依赖本地 Maven 仓库之外的私有产物；`--online` 相关能力用注入的桩 `Fetcher` 覆盖采集、重试、缓存与降级，报告测试只做字符串断言。
 
 ## 6. 禁止
 

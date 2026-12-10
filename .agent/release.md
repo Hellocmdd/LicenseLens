@@ -25,9 +25,9 @@
 5. git status 干净
 ```
 
-- 版本号按实际成熟度选；当前准备发布 `v0.3.x`（新增 `--online` 写入报告与样例），不强行凑 `1.0.0`。
-- 发布 Tag 与 jar 版本号无需一致：`pom.xml` 当前为 `0.1.0-SNAPSHOT`，release workflow 以 Tag 名生成 `licenselens-${TAG}-linux.tar.gz` 与 `licenselens-${TAG}-windows.zip`；README 中的命令已与产物名对齐。
-- `v0.2.0` 已发布在 `master` 最终交付 Commit `d9dab7c`；下一个版本按新功能升次版本号（`v0.3.0`），旧标签保持不动。
+- 版本号按实际成熟度选；当前 HEAD 已打 `v0.3.0`（在线补充写入报告 + demo-online 样例），继续开发按新功能升次版本号，不强行凑 `1.0.0`。
+- 发布 Tag 与 jar 版本号无需一致：`pom.xml` 当前为 `0.1.0-SNAPSHOT`，release workflow 以 Tag 名生成 `licenselens-${TAG}-linux.tar.gz` 与 `licenselens-${TAG}-windows.zip`，并各生成同名 `.sha256`；README 中的命令已与产物名对齐。
+- `v0.2.0` 对应历史交付 Commit `d9dab7c`；`v0.3.0` 对应当前 HEAD `eb4474e`（PR #27 / #28），旧标签保持不动。
 
 ## 2. 打 Tag
 
@@ -85,6 +85,7 @@ Get-FileHash ..\组号_LicenseLens.zip -Algorithm SHA256
 ## 5. 交付自检
 
 - [ ] 在新目录解压 ZIP，只按 README 与 RELEASE.md 就能构建并运行
+- [ ] 核对 release workflow 的双平台产物：`.tar.gz` / `.zip`、`run.sh` / `run.bat`、`RUN.md` 与同名 `.sha256` 齐全，并与 GitHub Release 一致
 - [ ] ZIP 内含 `.git`、源码、测试、`docs/DESIGN.docx`、`LICENSE`、样例、CI 配置
 - [ ] 无 `target/`、`.idea/`、密钥、大文件、个人临时脚本
 - [ ] `docs/DESIGN.docx` 章节齐全，含架构图与流程图，且与提交代码一致

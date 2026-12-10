@@ -22,10 +22,10 @@
 ```text
 审查结论：通过 / 需修改 / 阻断
 
-1. licenselens-core/src/main/java/.../ScanEngine.java:78 — 排序比较器方向反了，
+1. licenselens-core/src/main/java/edu/course/licenselens/core/ReportRenderer.java:30 — 风险序方向反了，
    报告会把阻断项排到最后，与 CONTRACT.md 的排序约定不符；T1 断言的顺序会失败。
    依据：docs/CONTRACT.md（报告确定性）、T1 用例
-   建议：改为 riskRank 降序、name 升序，用 Comparator.comparing(...).thenComparing(...)。
+   建议：保持 RISK_ORDER 为 STRONG → WEAK → PERMISSIVE → UNKNOWN，同风险按 name 升序。
 
 2. ...
 
@@ -40,8 +40,8 @@
 
 ```bash
 mvn -B clean verify
-java -jar licenselens-cli/target/licenselens-cli-0.1.0-SNAPSHOT.jar scan --manifest samples/demo-maven/pom.xml --out target/report.md
-java -jar licenselens-cli/target/licenselens-cli-0.1.0-SNAPSHOT.jar scan --manifest samples/demo-maven/pom.xml --policy permissive-only --out target/report-permissive.md
+java -jar distribution/target/dist/licenselens-cli.jar scan --manifest samples/demo-maven/pom.xml --out target/report.md
+java -jar distribution/target/dist/licenselens-cli.jar scan --manifest samples/demo-maven/pom.xml --policy permissive-only --out target/report-permissive.md
 ```
 
 - 涉及扩展的 PR 还要按 README 的独立构建命令构建该扩展，并验证"放入 plugins/ 后被自动发现、移走后退出码 4"。

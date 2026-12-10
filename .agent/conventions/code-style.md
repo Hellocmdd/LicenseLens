@@ -50,7 +50,7 @@
 - 消息写清对象与位置：`"pom.xml:42 无法解析 <dependency> 的 version"`，不要只写 `"解析失败"`。
 - 不吞异常（空 `catch`）、不 `printStackTrace()`、不用 `RuntimeException` 代替契约异常。
 - 不把异常转成 `null` 或空集合继续执行；调用方需要降级时在调用处显式处理。
-- 插件加载失败按契约降级：打印插件名到 stderr 后跳过，继续扫描，不中断、不改变退出码。
+- 插件加载失败按契约降级：打印插件名到 stderr 后跳过并继续扫描；若因此无可用解析器，仍按退出码 4 处理，否则由策略判定决定。
 - CLI 层负责把异常映射为退出码并在 stderr 给出可操作提示；core 不调用 `System.exit`。
 - 资源使用 try-with-resources；不要关闭 `System.out` / `System.err`；文件访问用 `Files` / `Path`，不用 `File`。
 - 路径不得硬编码；测试里的路径通过参数或 `@TempDir` 提供，不写死盘符与分隔符。

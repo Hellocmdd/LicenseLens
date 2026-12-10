@@ -7,13 +7,13 @@
 | 分支 | 用途 | 命名 | 从哪来、回哪去 |
 | --- | --- | --- | --- |
 | `main` / `master` | 主干，保护分支，只接受 PR 合并；当前仓库以 `master` 为主，`ci.yml` 同时覆盖两者 | 固定 | — |
-| `feat/*` | 新功能 | `feat/scanner-engine`、`feat/npm-parser` | 从 `main` 切出，合回 `main` |
+| `feat/*` | 新功能 | `feat/scanner-engine`、`feat/npm-parser` | 从 `master` 切出，合回 `master` |
 | `fix/*` | 缺陷修复 | `fix/sort-order`、`fix/exit-code-4` | 同上 |
 | `test/*` | 测试补充 | `test/t1-normal-scan` | 同上 |
 | `docs/*` | 文档更新 | `docs/contract-v1`、`docs/readme` | 同上 |
 | `chore/*` | 构建、CI、依赖等杂项 | `chore/checkstyle` | 同上 |
 
-- 禁止直接向 `main` 提交或强推；`main` 上不 `rebase`、不 force push。
+- 禁止直接向 `main` / `master` 提交或强推；两者都不 `rebase`、不 force push。
 - 一个分支只做一件事，分支名用短横线连接的小写英文。
 - 长期不合并的个人分支要拆分或废弃，不留在远端堆积。
 - 契约变更不新建一套分支命名，仍用 `feat/*` 或 `fix/*`，但 PR 标题加前缀 `[CONTRACT-CHANGE]`。
@@ -86,7 +86,7 @@ docs(contract): 冻结 v1 退出码与错误契约
 6. Reviewer 必须给出具体意见（至少一条指向行为或边界）
 7. 作者逐条处理，或有依据地拒绝；处理完推新提交
 8. Reviewer 复查新提交后再决定合并
-9. Squash Merge，保持 main 历史干净
+9. Squash Merge，保持 master 历史干净
 10. 删除已合并分支
 ```
 
@@ -114,10 +114,10 @@ Review 最低要求：
 
 ## 6. 标签与发布
 
-- 版本号用 `vX.Y.Z`，课程交付通常 `0.1.0`，不强行凑 `1.0.0`；版本号按实际成熟度选，并在 `RELEASE.md` 写清选择理由。
+- 版本号用 `vX.Y.Z`，不强行凑 `1.0.0`；本项目当前交付基线为 `v0.3.0`，版本号按实际成熟度选，并在 `RELEASE.md` 写清选择理由。
 - 标签必须是**附注标签**（`git tag -a`）并带说明信息，禁止无说明的轻量标签。
 - Tag 打在最终交付的 Commit 上，打完后**不再改动仓库**（否则交付物 SHA-256 失效，只能删 Tag 重打并额外记录）。
-- 标签逐个推送（`git push origin v0.1.0`），不用 `--tags` 批量推。
+- 标签逐个推送（例如 `git push origin v0.3.0`），不用 `--tags` 批量推。
 - 发布记录写进仓库外的 `release/RELEASE.md`：版本、最终 Commit 完整 SHA、Tag 与目标 Commit、工作区与构建状态、交付物与运行命令、SHA-256、实际运行结果、已知限制、RELEASE/HOLD 决定。
 - 发布前检查见 `release.md`。
 
