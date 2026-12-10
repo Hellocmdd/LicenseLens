@@ -14,7 +14,7 @@ import java.util.List;
 /**
  * Markdown 报告渲染器。
  * <p>
- * 关键要求：**确定性排序**——同一输入两次输出字节完全一致，保证测试可 diff。
+ * 关键要求：**确定性排序**——同一输入输出顺序一致（报告含生成时间，字节不完全一致），保证测试可 diff。
  * 排序规则：风险降序（STRONG_COPYLEFT → WEAK_COPYLEFT → PERMISSIVE → UNKNOWN），
  * 同风险内名称升序（按 {@code Dependency::name}）。
  */
