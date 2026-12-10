@@ -2,7 +2,7 @@
 
 > 案例类型：课程大作业自拟选题（可扩展开源产品工程）
 > 案例定位：以一个"依赖许可证合规审计器"为例，完整走一遍 **需求 → 架构 → 契约 → 测试 → 协作 → 发布** 的设计推演，可直接作为 `docs/DESIGN.docx` 的写作底稿。
-> 配套材料：《大作业任务书》《项目选题与参考案例》《项目交付模板与检查清单》《大作业分析指南》。
+> 配套材料：《大作业任务书》《项目选题与参考案例》《项目交付模板与检查清单》。
 
 ---
 
@@ -20,24 +20,20 @@
 - 依赖里混入 AGPL，导致整个作品被要求开源；
 - 团队里没人知道依赖的许可证是什么，直到答辩被问到。
 
-商业工具（SCA 平台）通常面向企业、需要联网和账号，课程场景用不上。本案例要做的，是一个**离线、可解释、可扩展**的最小工具。
+商业工具（SCA 平台）通常面向企业、需要联网和账号，课程场景用不上。本案例要做的，是一个**默认离线可复现、可解释、可扩展**的最小工具；v0.3.0 起另提供默认关闭的 `--online` 非权威补充，不承担判定职责。
 
 ### 1.3 案例价值
 
 | 维度 | 说明 |
 | --- | --- |
 | 真实问题 | 许可证冲突是开源协作中的高频问题，不是虚构需求 |
-| 可验证 | 输出是文本报告，逐行可断言，不依赖网络与模型 |
+| 可验证 | 输出是文本报告，逐行可断言；审计结论不依赖网络与模型，`--online` 仅作非权威补充 |
 | 可扩展 | 新增一个生态（npm / Go / Python）只需新增一个解析器，核心零改动 |
 | 范围可控 | 不需要数据库、登录、Web、热加载 |
 
 ### 1.4 本案例不解决的问题
 
-- 不做传递依赖分析（只看清单里声明的直接依赖）；
-- 不联网查询许可证（使用本地快照，保证可复现）；
-- 不扫描源码文件里的许可证头；
-- 不生成标准 SBOM，不做 SPDX 全量合规；
-- 结论不构成法律意见。
+只看声明层，不扫描源码或生成 SBOM；许可证判定以本地快照为准，在线查询仅作默认关闭的非权威补充；结论不构成法律意见。完整范围边界见 `docs/LicenseLens分工合作书.md` 5.3。
 
 ---
 
@@ -96,19 +92,16 @@
 
 | 编号 | 需求 | 指标 |
 | --- | --- | --- |
-| NFR-1 | 离线运行 | 全程无网络请求 |
+| NFR-1 | 离线运行 | 默认离线可复现、无网络请求；`--online` 默认关闭，开启后仅作非权威补充且不参与判定与退出码 |
 | NFR-2 | 确定性 | 同一输入两次排序一致；报告含生成时间，字节不完全一致 |
-| NFR-3 | 性能 | 200 条依赖扫描 < 2 秒 |
+| NFR-3 | 性能 | 未实测，不设为验收指标 |
 | NFR-4 | 环境 | JDK 21，命令行可运行，不依赖 IDE |
 | NFR-5 | 可诊断 | 错误含文件路径；解析错误含行号 |
 | NFR-6 | 可扩展 | 新增生态不改核心源码 |
 
 ### 3.3 范围边界（写进 README）
 
-```text
-本次实现：Maven 清单解析（含 modules 递归展开）、内置与外置许可证快照、两种策略、Markdown / JSON 报告、npm / Go / Python 扩展（Python 侧含 `requirements.txt` / `pyproject.toml` / `uv.lock` / `environment.yml` / `conda-lock.yml`）、T7/T8 集成测试
-本次不做：传递依赖、联网查询、SBOM 导出、源码扫描、GUI、插件市场、热加载
-```
+见 `docs/LicenseLens分工合作书.md` 5.3 与 `README.md`“用户、场景与范围 / 许可与已知限制”。
 
 ---
 
@@ -116,7 +109,7 @@
 
 | 类型 | 典型形态 | 本案例的取舍 |
 | --- | --- | --- |
-| 企业 SCA 平台 | 联网、账号、数据库、Web 报告 | 完全不要，改为离线 CLI |
+| 企业 SCA 平台 | 联网、账号、数据库、Web 报告 | 不做账号/数据库/Web；默认离线 CLI，v0.3.0 起可选非权威在线补充 |
 | 构建插件 | 绑定 Maven/Gradle 生命周期 | 独立 CLI，可对任意目录运行 |
 | 通用 SPDX 工具 | 追求规范完整 | 只做课程级判断，明确不追求法律准确性 |
 
@@ -126,72 +119,9 @@
 
 ## 5. 总体架构
 
-### 5.1 分层与依赖方向
+分层为 CLI → core → spi，插件只依赖 spi；依赖方向 `spi ← core ← cli`、`spi ← npm / Go / Python 插件`。core 内置 Maven 解析器与许可证快照，CLI 负责参数、插件加载与退出码，外部插件通过 SPI 在运行时连接。架构图见 `docs/LicenseLens方向与实施规划.md` 第四节，目录结构见 `README.md`“核心与扩展”与 `docs/LicenseLens分工合作书.md` 2.1。
 
-```text
-┌─────────────────────────────────────────────┐
-│  licenselens-cli                             │
-│  参数解析 / 插件目录加载 / 退出码 / 终端输出   │
-└───────────────┬─────────────────────────────┘
-                │ 依赖
-┌───────────────▼─────────────────────────────┐
-│  licenselens-core                            │
-│  扫描调度 / 许可证匹配 / 策略引擎 / 报告渲染   │
-│  内置 Maven 解析器                            │
-└───────────────┬─────────────────────────────┘
-                │ 只依赖（单向）
-┌───────────────▼─────────────────────────────┐
-│  licenselens-spi                             │
-│  Dependency / DependencySource / LicenseInfo │
-│  Policy / Decision / SourceException         │
-└───────────────▲─────────────────────────────┘
-                │ 只依赖
-┌───────────────┴─────────────────────────────┐
-│  plugins/licenselens-npm（独立扩展）          │
-│  解析 package-lock.json → List<Dependency>   │
-└─────────────────────────────────────────────┘
-```
-
-**依赖方向铁律**：`spi ← core ← cli`，`spi ← npm 插件`。扩展与核心之间**没有**依赖边，靠 SPI 声明在运行时连接。
-
-### 5.2 目录结构
-
-```text
-licenselens/
-├─ pom.xml                      # parent，packaging=pom
-├─ licenselens-spi/             # 契约，无第三方依赖
-├─ licenselens-core/            # 核心实现 + Maven 解析器 + licenses.json
-├─ licenselens-cli/             # 入口，打可执行 jar
-├─ plugins/
-│  ├─ licenselens-npm/          # 独立扩展：v1/v2/v3 已实现，随根 reactor 构建
-│  ├─ licenselens-go/           # 独立扩展：go.mod 解析已实现，随根 reactor 构建
-│  └─ licenselens-python/       # 独立扩展：requirements.txt / pyproject.toml / uv.lock / environment.yml / conda-lock.yml 解析已实现，随根 reactor 构建
-├─ distribution/                # 统一装配 CLI 与插件 jar 到 target/dist/
-├─ licenselens-it/              # 基于装配产物的 CLI 插件集成测试（T7/T8）
-├─ samples/
-│  ├─ demo-maven/pom.xml
-│  ├─ demo-npm/package-lock.json
-│  ├─ demo-npm/package-lock.v1.json
-│  ├─ demo-npm/package-lock.v2.json
-│  ├─ demo-go/go.mod
-│  ├─ demo-python/requirements.txt
-│  ├─ demo-python/pyproject.toml
-│  ├─ demo-python/uv.lock
-│  ├─ demo-python/environment.yml
-│  ├─ demo-python/conda-lock.yml
-│  ├─ demo-online/pom.xml
-│  ├─ demo-online/package-lock.json
-│  ├─ demo-online/requirements.txt
-│  ├─ demo-online/go.mod
-│  ├─ edge/empty.xml
-│  └─ edge/bad-lock.json
-├─ docs/
-│  ├─ CONTRACT.md
-│  └─ DESIGN.docx
-└─ .github/workflows/ci.yml
-```
-
-### 5.3 为什么这样切
+### 5.1 为什么这样切
 
 | 决策 | 理由 |
 | --- | --- |
@@ -204,70 +134,7 @@ licenselens/
 
 ## 6. 扩展机制设计（本案例的核心考点）
 
-### 6.1 契约定义
-
-```java
-package edu.course.licenselens.spi;
-
-public interface DependencySource {
-    String id();                          // "maven" / "npm"
-    boolean supports(ManifestRef ref);    // 依据文件名与首行特征判断
-    List<Dependency> parse(Path file) throws SourceException;
-}
-
-public record Dependency(
-        String ecosystem,   // maven | npm
-        String name,        // groupId:artifactId 或包名
-        String version,
-        String scope) {}
-
-public record LicenseInfo(String spdxId, String name, RiskLevel risk) {}
-
-public enum RiskLevel { PERMISSIVE, WEAK_COPYLEFT, STRONG_COPYLEFT, UNKNOWN }
-
-public interface Policy {
-    String id();
-    Decision evaluate(LicenseInfo license, Dependency dep);
-}
-
-public record Decision(boolean allowed, boolean warning, String reason) {}
-
-public final class SourceException extends Exception {
-    public enum Code { FILE_NOT_FOUND, PARSE_ERROR, UNSUPPORTED_FORMAT }
-    public Code code();
-    public int line();
-}
-```
-
-### 6.2 注册与发现
-
-- 扩展在 `META-INF/services/edu.course.licenselens.spi.DependencySource` 中声明实现类；
-- CLI 启动时用独立 `URLClassLoader` 加载 `--plugins` 目录下所有 jar，再 `ServiceLoader.load(DependencySource.class, loader)`；
-- 选择顺序：按 `id()` 字典序取第一个 `supports()` 返回 true 的解析器；与 `docs/CONTRACT.md` 一致，内置 Maven 的 id 为 `maven`；
-- 无法识别的 jar 跳过并告警，不中断扫描。
-
-### 6.3 错误契约（写入 CONTRACT.md 并被测试覆盖）
-
-| 场景 | 抛出 | 核心处理 | 退出码 |
-| --- | --- | --- | --- |
-| 文件不存在 | `FILE_NOT_FOUND` | 打印路径，终止 | 2 |
-| XML/JSON 语法错误 | `PARSE_ERROR`（含行号） | 打印行号，终止 | 3 |
-| 无解析器支持该文件 | 无 | 提示安装插件 | 4 |
-| 插件类加载失败 | 运行时异常 | 记录插件名，跳过该插件 | 继续；若因此无可用解析器仍为 4 |
-| 依赖未命中快照 | 无 | 标记 UNKNOWN，计入汇总 | 0 |
-
-### 6.4 兼容策略
-
-| 变更类型 | 处理 |
-| --- | --- |
-| 契约新增**默认方法** | 兼容，旧插件无需改动 |
-| 新增 `Dependency` 字段 | 不兼容（record 构造变化），需升主版本并公告 |
-| 新增 `RiskLevel` 枚举值 | 兼容，但策略实现需给出默认分支 |
-| 删除方法 | 不兼容，升主版本 |
-
-声明：本课程版本仅保证 0.1.x 内部兼容，不承诺跨大版本兼容。
-
----
+`DependencySource` 是唯一扩展点，接口签名与字段语义见 `docs/CONTRACT.md` 1.1。外部插件在 `META-INF/services/edu.course.licenselens.spi.DependencySource` 声明实现类；CLI 用独立 `URLClassLoader` 加载 `--plugins` 下一级 jar，按 `id()` 字典序取首个 `supports()` 为 `true` 的解析器，内置 Maven 不走 ServiceLoader。加载失败告警跳过。退出码、错误契约与兼容策略见 `docs/CONTRACT.md` 二、三、五节，不在此重复。
 
 ## 7. 关键业务流程
 
@@ -297,10 +164,10 @@ CLI  → 写 report.md，打印摘要，按结果设置退出码
   解析器抛 PARSE_ERROR(line=15) → 打印 "第 15 行附近格式错误" → 退出码 3
 
 分支 C：没有可用解析器
-  所有 supports() 返回 false → 打印 "未找到可解析该文件的插件，请安装 npm 解析器" → 退出码 4
+  所有 supports() 返回 false → 打印 "未找到可解析该文件的插件，请检查 plugins/ 目录" → 退出码 4
 
 分支 D：插件损坏
-  加载 jar 抛异常 → 打印 "插件加载失败: xxx.jar（已跳过）" → 继续扫描 → 退出码 0
+  加载 jar 抛异常 → 打印 "WARN: 插件 xxx.jar 无法打开（已跳过）: ..." → 继续扫描 → 退出码由策略判定决定；仅无可用解析器时为 4
 ```
 
 ### 7.3 时序要点
@@ -344,7 +211,7 @@ CLI  → 写 report.md，打印摘要，按结果设置退出码
 }
 ```
 
-匹配规则：精确匹配 `groupId:artifactId`；未命中即 `UNKNOWN`，不猜测。
+匹配规则：先按 `ecosystem:name` 精确匹配，再回退纯名称；仍未命中才记 `UNKNOWN`，不猜测。
 
 ### 8.2 策略定义
 
@@ -381,8 +248,9 @@ CLI  → 写 report.md，打印摘要，按结果设置退出码
 | `--catalog` | 否 | 内置快照 | 外置许可证快照；缺失或非法时回退内置 |
 | `--format` | 否 | `markdown` | 报告格式，`markdown` 或 `json` |
 | `--out` | 否 | `./report.md` | 报告输出路径 |
+| `--online` | 否 | 关闭 | 联网查询注册表并把非权威补充写入 Markdown / JSON 报告；不参与判定与退出码 |
 
-不涉及任何密钥；如需扩展外部数据源，通过环境变量约定，不写入仓库。
+不涉及任何密钥；外置快照通过 `--catalog` 显式指定，联网补充通过 `--online` 显式开启，均不写入仓库配置。
 
 ---
 
@@ -395,7 +263,7 @@ CLI  → 写 report.md，打印摘要，按结果设置退出码
 | 本地快照（采用） | 离线、可复现、无速率限制 | 数据会过期，需人工维护 |
 | 在线 API | 数据新 | 依赖网络与第三方服务，不可复现 |
 
-**结论**：课程场景优先可复现。缓解措施：快照文件版本化，允许 `--catalog` 指定外部映射覆盖。
+**结论**：课程场景优先可复现。缓解措施：快照文件版本化，允许 `--catalog` 指定外部映射覆盖；v0.3.0 进一步提供默认关闭的 `--online` 非权威补充，写入报告独立章节并标注 `authoritative: false`，但在线数据不参与许可证匹配、策略判定与退出码。
 
 ### 决策二：只解析声明层 vs 解析传递依赖
 
@@ -451,7 +319,7 @@ CLI  → 写 report.md，打印摘要，按结果设置退出码
 | --- | --- |
 | 构建 | `mvn -B clean verify` |
 | 基础检查 | Checkstyle（`mvn checkstyle:check`） |
-| CI | GitHub Actions，push 触发 `mvn -B verify`，保留一次成功记录 |
+| CI | GitHub Actions，push / PR 到 `main` / `master` 执行 `mvn -B clean verify` 并跑 T7/T8 smoke，保留一次成功记录 |
 | 覆盖率 | 不强制，不做硬门槛 |
 
 ---
@@ -460,18 +328,14 @@ CLI  → 写 report.md，打印摘要，按结果设置退出码
 
 ### 11.1 分工
 
-| 成员 | 角色 | 负责 | 不得触碰 |
-| --- | --- | --- | --- |
-| A | 核心 | spi + core（调度、策略、报告、licenses.json） | npm 插件实现 |
-| B | 扩展 | `plugins/licenselens-npm` 及其测试 | core 内部代码 |
-| C | 配套 | Maven 解析器、CLI、集成测试、CI、发布 | npm 插件实现 |
+A 负责 core 扫描管线、策略、报告与许可证快照；B 负责 SPI 初稿、npm / Go 扩展、CLI 入口与插件加载、装配发布及 core 交付加固；C 负责 Maven 基础解析、Python 扩展与 `--online`。详细边界见 `docs/LicenseLens分工合作书.md`。
 
 ### 11.2 协作规则
 
 | 项 | 规则 |
 | --- | --- |
-| 分支 | `feat/*`、`fix/*`、`test/*` |
-| 提交 | `feat:` / `fix:` / `test:` / `docs:` / `chore:` |
+| 分支 | `feat/*`、`fix/*`、`test/*`、`docs/*`、`chore/*` |
+| 提交 | `feat:` / `fix:` / `test:` / `docs:` / `refactor:` / `chore:` |
 | 合并 | 至少 1 名非作者审查通过 |
 | 契约变更 | 先改 `docs/CONTRACT.md`，全组确认后再改代码 |
 | 审查要求 | 必须指出具体行为、边界或测试缺口 |
@@ -499,18 +363,7 @@ CLI  → 写 report.md，打印摘要，按结果设置退出码
 
 ### 12.2 发布步骤
 
-```bash
-git status                    # 干净
-mvn -B clean verify           # 通过，259 个测试全绿
-git rev-parse HEAD            # 确认最终 Commit
-git tag -a vX.Y.Z -m "release: LicenseLens vX.Y.Z"
-git rev-list -n 1 vX.Y.Z      # 与 HEAD 一致
-java -jar ... scan ...        # 实跑核心与扩展场景
-sha256sum licenselens-vX.Y.Z-linux.tar.gz
-Get-FileHash licenselens-vX.Y.Z-windows.zip -Algorithm SHA256
-```
-
-`release/RELEASE.md` 记录：版本、最终 Commit、Tag 目标、构建与 CI 状态、运行结果、SHA-256、已知限制、RELEASE/HOLD 决定。
+按 `docs/LicenseLens分工合作书.md` 6.3 发布前检查执行：确认工作区干净、`mvn -B clean verify` 通过、Tag 目标与 HEAD 一致、核心与扩展场景实跑，并生成 SHA-256。仓库外 `release/RELEASE.md` 记录版本、Commit、Tag、构建与 CI 状态、运行结果、SHA-256、已知限制和 RELEASE / HOLD 决定。
 
 ### 12.3 提交结构
 
@@ -542,7 +395,7 @@ Get-FileHash licenselens-vX.Y.Z-windows.zip -Algorithm SHA256
 | 任务书要求 | 本案例的落点 | 证据 |
 | --- | --- | --- |
 | 一个核心场景 | `scan` 一条命令 → 报告 + 退出码 | 演示脚本 |
-| 一种扩展机制 + 一个独立扩展 | `DependencySource` SPI + npm 插件 | 插件 jar + `git log` 证明核心未改 |
+| 一种扩展机制 + 独立扩展 | `DependencySource` SPI + npm / Go / Python 三个独立插件（npm 为代表性样例） | 插件 jar + `git log` 证明核心未改 |
 | 有效测试 | 259 个用例覆盖三类行为、Python 五类清单、CLI 插件集成与在线补充的离线降级 | 测试报告 |
 | 基础质量控制 | Checkstyle + CI | CI 运行记录 |
 | 真实协作 | 每人一个 PR + 一次实质 Review | README 协作表 |
@@ -553,16 +406,7 @@ Get-FileHash licenselens-vX.Y.Z-windows.zip -Algorithm SHA256
 
 ## 15. 演示脚本（约 6 分钟）
 
-| 步骤 | 命令 | 讲解要点 |
-| --- | --- | --- |
-| 1 | `licenselens scan --manifest samples/demo-maven/pom.xml` | 展示 4 行报告与风险排序 |
-| 2 | 加 `--policy permissive-only` | 同一输入判定变化，退出码 1 |
-| 3 | `mvn -B clean verify` 生成装配目录后，在 `distribution/target/dist/` 扫 `package-lock.json` | 插件自动装配，新生态生效，核心零改动 |
-| 4 | 移走插件后重跑 | 退出码 4，提示安装解析器 |
-| 5 | 把 `samples/edge/bad-lock.json` 复制为 `package-lock.json` 后扫描 | 退出码 3，提示第 8 行附近；原名返回 4 |
-| 6 | 改一行排序代码 → 测试红 → 恢复 → 绿 | 证明测试有效 |
-
----
+按 `docs/LicenseLens方向与实施规划.md` 第十一节执行：Maven 主流程与策略差异 → distribution 装配后扫 npm 扩展 → 移走插件返回 4 → 坏清单返回 3 → 反转排序演示测试红/绿。
 
 ## 16. 答辩问题库
 
@@ -571,13 +415,13 @@ Get-FileHash licenselens-vX.Y.Z-windows.zip -Algorithm SHA256
 | 许可证数据准确吗？ | 课程级快照当前 54 条，覆盖 Maven / npm / Go / Python；按 `ecosystem:name` 精确匹配并回退纯名称，未命中才为 UNKNOWN；README 声明非法律意见；快照可替换 |
 | 这跟依赖检查工具有什么区别？ | 统一模型 + 可插拔生态适配；新增生态只写一个类，核心零改动 |
 | 为什么不做传递依赖？ | 需要依赖树与版本仲裁，超出课程范围；明确声明限制优于不准确 |
-| 怎么证明扩展独立？ | 扩展 pom 只依赖 spi；开发期间作者未读 core；`git log` 显示接入无核心提交 |
+| 怎么证明扩展独立？ | 扩展 pom 只依赖 spi、源码不 import `core` / `cli`；`git log` 显示新增生态接入时核心业务类无改动；后续 `modules` 展开等 core 加固是独立提交，不计入扩展接入 |
 | 插件失败会怎样？ | 加载失败跳过并告警；若因此无可用解析器仍返回 4；清单语法错误返回 3 |
 | 为什么用独立类加载器？ | 避免插件依赖污染宿主 classpath，支持插件单独替换 |
 | 契约变更怎么处理？ | 记录在 CONTRACT.md，新增默认方法兼容；字段变更升主版本并公告 |
 | 报告为什么排序？ | 保证同一输入输出排序一致，便于测试与 diff；报告含生成时间，字节不完全一致 |
 | 覆盖率多少？ | 不追求数字；以三类行为的断言覆盖为准，故意改错能被测试发现 |
-| 你们的已知限制？ | 声明层、内置离线快照 54 条且支持外置 catalog、未命中按 UNKNOWN、无 SBOM 导出、非法律意见 |
+| 你们的已知限制？ | 声明层、内置离线快照 54 条且支持外置 catalog、未命中按 UNKNOWN、`--online` 仅非权威补充且不参与判定、无 SBOM 导出、非法律意见 |
 
 ---
 
@@ -585,44 +429,6 @@ Get-FileHash licenselens-vX.Y.Z-windows.zip -Algorithm SHA256
 
 | 阶段 | 方向 | 状态 / 前置条件 |
 | --- | --- | --- |
-| v0.2.0（已发布） | 工程加固与声明层增强：显式 UTF-8、插件加载诊断、Maven modules 展开、外置 catalog、JSON 报告、T7/T8 集成测试，以及默认关闭的 `--online` 联网补充展示 | 已合并至 `master` 并打附注 Tag；`--online` 仅终端展示、不写入报告、不影响退出码 |
-| v0.3.0（本版本） | `--online` 升级为报告内的非权威补充章节：按声明版本查询、Maven parent pom、Go semver、错误分类与重试缓存，并补充 `samples/demo-online/` 用例 | 默认关闭；在线内容不参与判定、排序与退出码；关闭时输出与离线逐字节一致 |
 | v0.4 | 增加 Gradle 解析器 | 契约无需变更；当前未实现 |
 | v0.5 | 支持传递依赖（解析依赖树） | 需要新的解析能力与缓存策略 |
-| v1.0 | SBOM 导出、联网许可证数据源等 | 需明确数据版本与校验方式；外置 catalog 已在 v0.2.x 实现 |
-
----
-
-## 18. 附：样例输入
-
-`samples/demo-maven/pom.xml`（节选）
-
-```xml
-<project>
-  <dependencies>
-    <dependency>
-      <groupId>org.apache.commons</groupId>
-      <artifactId>commons-lang3</artifactId>
-      <version>3.14.0</version>
-    </dependency>
-    <dependency>
-      <groupId>com.google.guava</groupId>
-      <artifactId>guava</artifactId>
-      <version>33.0.0-jre</version>
-    </dependency>
-    <dependency>
-      <groupId>org.junit.jupiter</groupId>
-      <artifactId>junit-jupiter</artifactId>
-      <version>5.10.2</version>
-      <scope>test</scope>
-    </dependency>
-    <dependency>
-      <groupId>mysql</groupId>
-      <artifactId>mysql-connector-java</artifactId>
-      <version>8.0.33</version>
-    </dependency>
-  </dependencies>
-</project>
-```
-
-预期结果：4 条依赖，1 条阻断（GPL），2 条宽松，1 条弱 copyleft；`campus` 策略下退出码 1。
+| v1.0 | SBOM 导出、权威联网许可证数据源等 | 需明确数据版本、校验与法律边界；外置 catalog 已实现 |
